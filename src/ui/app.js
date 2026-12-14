@@ -6,7 +6,7 @@
   const ENGINE = NS.ENGINE;
   const STORAGE = NS.STORAGE;
   const VERSION_STORAGE_KEY = 'powerscale_app_version';
-  const DEFAULT_VERSION = 'V1.4';
+  const DEFAULT_VERSION = 'V1.7';
 
   const state = {
     cards: [],
@@ -215,6 +215,19 @@
     } else {
       banner.classList.add('hidden');
     }
+  }
+
+  function resetArena() {
+    state.arena.salt += 1;
+    state.arena.battleResult = null;
+    state.arena.currentFrameIdx = 0;
+    $('btnNextRound').disabled = true;
+    $('arenaRoundBadge').textContent = '准备就绪';
+    $('arenaResultBanner').classList.add('hidden');
+    $('arenaResultBanner').textContent = '';
+    $('battleLogList').innerHTML = '';
+    $('logMeta').textContent = '选择双方角色并开始对局';
+    renderArenaFighters(null);
   }
 
   // ==================== MANUAL P1 MODE ====================
@@ -477,32 +490,55 @@
   }
 
   // ==================== VERSION BADGE ====================
-  function applyVersion(ver) {
+  function updateVersionDisplay(ver, isCustom) {
     const clean = String(ver || '').trim() || DEFAULT_VERSION;
     $('appVersionBadge').textContent = clean;
     document.title = `量级论大乱斗 ${clean} — 1v1 斗蛐蛐与卡牌编辑器`;
+    $('appVersionReset').classList.toggle('hidden', !isCustom);
+  }
+
+  function applyVersion(ver) {
+    const trimmed = String(ver || '').trim();
+    if (!trimmed) {
+      resetVersion();
+      return;
+    }
     try {
       if (global.localStorage) {
-        global.localStorage.setItem(VERSION_STORAGE_KEY, clean);
+        global.localStorage.setItem(VERSION_STORAGE_KEY, trimmed);
       }
     } catch (e) {
       // ignore storage errors
     }
+    updateVersionDisplay(trimmed, true);
+  }
+
+  function resetVersion() {
+    try {
+      if (global.localStorage) {
+        global.localStorage.removeItem(VERSION_STORAGE_KEY);
+      }
+    } catch (e) {
+      // ignore storage errors
+    }
+    updateVersionDisplay(DEFAULT_VERSION, false);
   }
 
   function initVersionBadge() {
-    let saved = DEFAULT_VERSION;
+    let saved = null;
     try {
       if (global.localStorage) {
-        saved = global.localStorage.getItem(VERSION_STORAGE_KEY) || DEFAULT_VERSION;
+        saved = global.localStorage.getItem(VERSION_STORAGE_KEY);
       }
     } catch (e) {
-      saved = DEFAULT_VERSION;
+      saved = null;
     }
-    applyVersion(saved);
+    updateVersionDisplay(saved || DEFAULT_VERSION, Boolean(saved));
 
     const badge = $('appVersionBadge');
     const input = $('appVersionInput');
+    const resetBtn = $('appVersionReset');
+    resetBtn.title = `重置为默认版本号 (${DEFAULT_VERSION})`;
 
     function finishEdit(save) {
       if (save) applyVersion(input.value);
@@ -516,6 +552,10 @@
       input.classList.remove('hidden');
       input.focus();
       input.select();
+    });
+
+    resetBtn.addEventListener('click', () => {
+      resetVersion();
     });
 
     input.addEventListener('keydown', (e) => {
@@ -603,6 +643,7 @@
       state.arena.salt += 1;
       runBattle(false);
     });
+    $('btnResetArena').addEventListener('click', resetArena);
 
     // 快捷验收对局
     document.querySelectorAll('[data-quick]').forEach((btn) => {

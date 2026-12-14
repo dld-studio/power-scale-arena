@@ -81,6 +81,23 @@ body {
   text-align: center;
 }
 
+.brand-version-reset {
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 1;
+  padding: 3px 6px;
+  cursor: pointer;
+  transition: 0.15s;
+}
+
+.brand-version-reset:hover {
+  color: var(--text);
+  border-color: var(--primary);
+}
+
 .brand-sub {
   color: var(--muted);
   font-size: 12px;

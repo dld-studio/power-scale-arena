@@ -9,8 +9,9 @@
 <body>
   <header class="topbar">
     <div class="brand">
-      <button type="button" id="appVersionBadge" class="brand-badge brand-badge-btn" title="点击修改版本号">V1.4</button>
+      <button type="button" id="appVersionBadge" class="brand-badge brand-badge-btn" title="点击修改版本号">V1.7</button>
       <input type="text" id="appVersionInput" class="brand-badge-input hidden" maxlength="24" aria-label="编辑版本号" />
+      <button type="button" id="appVersionReset" class="brand-version-reset hidden" title="重置为代码默认版本号">↺</button>
       <h1>量级论大乱斗</h1>
       <span class="brand-sub">VSBW 焦耳对数 × 速度多动 × 词条位格斗蛐蛐</span>
     </div>
@@ -52,6 +53,7 @@
             <button id="btnStepBattle" class="btn btn-accent">▶️ 逐回合播放</button>
             <button id="btnNextRound" class="btn btn-secondary" disabled>⏭️ 下一回合</button>
             <button id="btnRandomSeed" class="btn btn-ghost" title="切换随机种子重新模拟">🎲 换种子</button>
+            <button id="btnResetArena" class="btn btn-ghost" title="清空战报并重置双方状态">🔄 重置</button>
           </div>
           <div class="btn-group hidden" id="manualActionBtns">
             <button id="btnStartManual" class="btn btn-accent">⚔️ 开始/重置手动对局</button>

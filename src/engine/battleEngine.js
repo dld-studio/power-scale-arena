@@ -664,19 +664,19 @@
         return false;
       }
 
-      // 不可侵判定（无突破标签且攻方无能力抹消，且 ATK < DEF -> 强制 0 伤害）
+      // 不可侵判定（无突破标签、非领域必中、无能力抹消，且未高出自身 1 个大级 ΔL < 1.0 -> 强制 0 伤害）
       const invincibleTrait = getPassiveTraits(defender, 'invincible')[0];
       if (invincibleTrait) {
         const attackerNullifiesInv = canNullifyTrait(attacker, invincibleTrait);
         const bypassTags = (invincibleTrait.effect && invincibleTrait.effect.bypassTags) || ['时空', '因果/概念'];
         const hasBypass = hasTagOverlap(skillTags, bypassTags);
-        if (!attackerNullifiesInv && !hasBypass && atkStats.atk < defStats.def) {
-          const preZeroDelta = atkStats.atk - defStats.def;
+        const rawDeltaL = Number((atkStats.atk - defStats.def).toFixed(3));
+        if (!attackerNullifiesInv && !hasBypass && !isGuaranteed && rawDeltaL < 1.0) {
           const preZeroDmg = Math.max(
             1,
             Math.round(
               30 *
-                Math.pow(4, Math.max(-10, Math.min(10, preZeroDelta))) *
+                Math.pow(4, Math.max(-10, Math.min(10, rawDeltaL))) *
                 Number(eff.mult || 1.0) *
                 Math.max(1, Number(eff.hits || 1))
             )
@@ -687,7 +687,11 @@
             `【不可侵·0伤害】${attacker.name} 的「${trait.name}」被 ${defender.name} 的「${invincibleTrait.name}」完全隔绝！`,
             rng
           );
-          pushLog(round, 'invincible', `${text} [ATK ${atkStats.atk} < DEF ${defStats.def}, 伤害归0]`);
+          pushLog(
+            round,
+            'invincible',
+            `${text} [ΔL=${rawDeltaL >= 0 ? '+' : ''}${rawDeltaL} < 1.0, 非必中无穿透, 伤害归0]`
+          );
           return false;
         }
         if (attackerNullifiesInv) {

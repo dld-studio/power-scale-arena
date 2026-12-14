@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>量级论大乱斗 V1 — 1v1 斗蛐蛐与卡牌编辑器</title>
+  <link rel="stylesheet" href="styles/main.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <button type="button" id="appVersionBadge" class="brand-badge brand-badge-btn" title="点击修改版本号">V1.4</button>
+      <input type="text" id="appVersionInput" class="brand-badge-input hidden" maxlength="24" aria-label="编辑版本号" />
+      <h1>量级论大乱斗</h1>
+      <span class="brand-sub">VSBW 焦耳对数 × 速度多动 × 词条位格斗蛐蛐</span>
+    </div>
+    <nav class="tabs" id="mainTabs">
+      <button class="tab-btn active" data-tab="arena">⚔️ 竞技场</button>
+      <button class="tab-btn" data-tab="roster">📚 卡池图鉴</button>
+      <button class="tab-btn" data-tab="editor">🛠️ 卡牌与词条编辑器</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- ==================== TAB 1: 竞技场 ==================== -->
+    <section id="tab-arena" class="tab-panel active">
+      <div class="arena-controls card-box">
+        <div class="mode-switch-bar">
+          <span class="muted">操控模式：</span>
+          <div class="segmented-control" id="arenaModeSwitch">
+            <button class="seg-btn active" data-mode="auto">🤖 自动斗蛐蛐</button>
+            <button class="seg-btn" data-mode="manual">🎮 手动操控 P1</button>
+          </div>
+          <span id="modeHintText" class="muted">双方由 AI 自动决策出招，支持一键出结果或逐回合观战</span>
+        </div>
+
+        <div class="control-row">
+          <label class="field-inline">
+            <span>对战模式 / 限点房</span>
+            <select id="arenaRoomSelect"></select>
+          </label>
+          <label class="field-inline">
+            <span>左方出战 (P1)</span>
+            <select id="arenaLeftSelect"></select>
+          </label>
+          <label class="field-inline">
+            <span>右方出战 (AI)</span>
+            <select id="arenaRightSelect"></select>
+          </label>
+          <div class="btn-group" id="autoActionBtns">
+            <button id="btnInstantBattle" class="btn btn-primary">⚡ 一键出结果</button>
+            <button id="btnStepBattle" class="btn btn-accent">▶️ 逐回合播放</button>
+            <button id="btnNextRound" class="btn btn-secondary" disabled>⏭️ 下一回合</button>
+            <button id="btnRandomSeed" class="btn btn-ghost" title="切换随机种子重新模拟">🎲 换种子</button>
+          </div>
+          <div class="btn-group hidden" id="manualActionBtns">
+            <button id="btnStartManual" class="btn btn-accent">⚔️ 开始/重置手动对局</button>
+          </div>
+        </div>
+        <div class="quick-match-bar">
+          <span class="muted">经典验收对局快捷载入：</span>
+          <button class="chip-btn" data-quick="gojo_vs_touma">五条悟 vs 上条当麻</button>
+          <button class="chip-btn" data-quick="t0_vs_t4">普通人(T0) vs 五条悟(T4)</button>
+          <button class="chip-btn" data-quick="killua_vs_t800">奇犽·神速 vs T-800(洗地)</button>
+          <button class="chip-btn" data-quick="sukuna_vs_gojo">两面宿傩 vs 五条悟</button>
+        </div>
+      </div>
+
+      <div class="arena-stage">
+        <div class="fighter-panel card-box" id="leftFighterPanel"></div>
+        <div class="vs-center">
+          <div class="vs-badge">VS</div>
+          <div id="arenaRoundBadge" class="round-badge">准备就绪</div>
+          <div id="arenaResultBanner" class="result-banner hidden"></div>
+        </div>
+        <div class="fighter-panel card-box" id="rightFighterPanel"></div>
+      </div>
+
+      <!-- 手动操控 P1 底部技能操作栏 -->
+      <div id="manualSkillBar" class="manual-skill-bar card-box hidden">
+        <div class="box-header" style="margin-bottom:10px;">
+          <h3>🎮 P1 技能操作栏 <span id="manualP1Name" class="muted"></span></h3>
+          <span id="manualTurnHint" class="muted">点击下方招式或「防御/蓄力」执行本回合</span>
+        </div>
+        <div id="manualSkillGrid" class="manual-skill-grid"></div>
+      </div>
+
+      <div class="battle-log-box card-box">
+        <div class="box-header">
+          <h3>📜 贴吧风战报实况</h3>
+          <span id="logMeta" class="muted">选择双方角色并开始对局</span>
+        </div>
+        <div id="battleLogList" class="battle-log-list"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: 卡池图鉴 ==================== -->
+    <section id="tab-roster" class="tab-panel">
+      <div class="filter-bar card-box">
+        <div class="control-row">
+          <label class="field-inline">
+            <span>量级筛选</span>
+            <select id="rosterTierFilter">
+              <option value="ALL">全部量级 (T0~T4)</option>
+            </select>
+          </label>
+          <label class="field-inline">
+            <span>Cost 上限</span>
+            <select id="rosterCostFilter">
+              <option value="Infinity">不限 Cost</option>
+              <option value="150">≤ 150 (街头限点)</option>
+              <option value="250">≤ 250 (爆楼限点)</option>
+              <option value="380">≤ 380 (街区巅峰)</option>
+            </select>
+          </label>
+          <label class="field-inline grow">
+            <span>搜索角色 / 作品 / 词条</span>
+            <input type="text" id="rosterSearchInput" placeholder="输入关键词，如 五条悟、幻想杀手、咒术回战..." />
+          </label>
+          <button id="btnExportAllJson" class="btn btn-secondary">📤 导出整库 JSON</button>
+        </div>
+      </div>
+
+      <div id="rosterGrid" class="roster-grid"></div>
+    </section>
+
+    <!-- ==================== TAB 3: 卡牌与词条编辑器 ==================== -->
+    <section id="tab-editor" class="tab-panel">
+      <div class="editor-layout">
+        <div class="editor-main card-box">
+          <div class="box-header">
+            <h3>🛠️ 角色基础信息与 8 维面板</h3>
+            <div class="btn-group">
+              <button id="btnNewCard" class="btn btn-ghost">✨ 新建空白卡</button>
+              <button id="btnImportJson" class="btn btn-secondary">📥 导入 JSON</button>
+              <button id="btnExportCardJson" class="btn btn-secondary">📤 导出单卡 JSON</button>
+              <button id="btnSaveCard" class="btn btn-primary">💾 保存到本地卡池</button>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <label>
+              <span>角色 ID（英文唯一标识）</span>
+              <input type="text" id="edId" placeholder="custom_hero_01" />
+            </label>
+            <label>
+              <span>角色名称</span>
+              <input type="text" id="edName" placeholder="如：超级赛亚人测试卡" />
+            </label>
+            <label>
+              <span>所属作品</span>
+              <input type="text" id="edWork" placeholder="如：龙珠 / 原创" />
+            </label>
+            <label>
+              <span>本体量级（V1 封顶 T4）</span>
+              <select id="edTier"></select>
+            </label>
+            <label>
+              <span>套装/体系名（选填）</span>
+              <input type="text" id="edSetName" placeholder="如：无下限术式" />
+            </label>
+            <label>
+              <span>角色头像/立绘路径（选填，后期扩展示留）</span>
+              <input type="text" id="edAvatar" placeholder="如：assets/avatars/gojo.png 或图片 URL" />
+            </label>
+            <label>
+              <span>是否人类（影响死亡笔记等规则）</span>
+              <select id="edIsHuman">
+                <option value="true">是（人类）</option>
+                <option value="false">否（非人类/机械/咒灵）</option>
+              </select>
+            </label>
+            <label class="span-2">
+              <span>量级实绩依据（tierEvidence）</span>
+              <input type="text" id="edTierEvidence" placeholder="简述原作表现与 AP 依据" />
+            </label>
+            <label class="span-2">
+              <span>破坏范围备注（dcNote）</span>
+              <input type="text" id="edDcNote" placeholder="AP/DC 分离备注" />
+            </label>
+            <div class="span-2 basic-tags-field">
+              <span>普攻默认属性标签（basicAttackTags，纯异能/魔法角色可改选「异能/术式」「能量/气」）</span>
+              <div id="edBasicAttackTags" class="tag-checkbox-row"></div>
+            </div>
+          </div>
+
+          <h4 class="sub-title">8 维属性刻度（严格隔离对数域与线性域）</h4>
+          <div class="stats-grid">
+            <label>
+              <span>ATK 攻击对数 L (1.0~11.6)</span>
+              <input type="number" id="edAtk" step="0.1" min="1.0" max="11.6" />
+            </label>
+            <label>
+              <span>DEF 防御对数 L (1.0~11.6)</span>
+              <input type="number" id="edDef" step="0.1" min="1.0" max="11.6" />
+            </label>
+            <label>
+              <span>HP 相对血量 (50~200 整数)</span>
+              <input type="number" id="edHp" step="5" min="50" max="200" />
+            </label>
+            <label>
+              <span>SPD 速度对数 V (0.5~6.5)</span>
+              <input type="number" id="edSpd" step="0.1" min="0.5" max="6.5" />
+            </label>
+            <label>
+              <span>STA 持久 (1~100)</span>
+              <input type="number" id="edSta" step="1" min="1" max="100" />
+            </label>
+            <label>
+              <span>TEC 技巧 (1~100)</span>
+              <input type="number" id="edTec" step="1" min="1" max="100" />
+            </label>
+            <label>
+              <span>HAX 特殊能力 (1~100)</span>
+              <input type="number" id="edHax" step="1" min="1" max="100" />
+            </label>
+            <label>
+              <span>RES 特殊抗性 (1~100)</span>
+              <input type="number" id="edRes" step="1" min="1" max="100" />
+            </label>
+          </div>
+
+          <div class="box-header" style="margin-top: 20px;">
+            <h3>🧩 词条配置（最多 5 个槽位）</h3>
+            <button id="btnAddBlankTrait" class="btn btn-secondary">+ 添加自定义词条</button>
+          </div>
+
+          <div class="preset-bar">
+            <span class="muted">一键套用经典积木预设：</span>
+            <div id="presetButtons" class="preset-buttons"></div>
+          </div>
+
+          <div id="editorTraitsList" class="editor-traits-list"></div>
+        </div>
+
+        <aside class="editor-sidebar card-box">
+          <h3>⚖️ 实时 Cost 估价明细</h3>
+          <div class="cost-total-box">
+            <span class="muted">综合构建点数</span>
+            <div id="edCostTotal" class="cost-big">0</div>
+            <div id="edCostRoomHint" class="muted"></div>
+          </div>
+          <ul id="edCostBreakdown" class="cost-breakdown"></ul>
+
+          <div class="divider"></div>
+          <h4>📋 JSON 快速导入/导出区</h4>
+          <textarea id="edJsonArea" rows="10" placeholder="粘贴标准卡牌 JSON 后点击「导入 JSON」，或点击「导出单卡 JSON」在此查看..."></textarea>
+          <div id="edStatusMsg" class="status-msg"></div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <!-- 严格按依赖顺序挂载到 window.PowerScale，零构建双击 index.html 直接运行 -->
+  <script src="src/config/rules.js"></script>
+  <script src="src/data/roster.js"></script>
+  <script src="src/data/battleQuotes.js"></script>
+  <script src="src/engine/battleEngine.js"></script>
+  <script src="src/api/storage.js"></script>
+  <script src="src/ui/app.js"></script>
+</body>
+</html>

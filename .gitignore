@@ -1,0 +1,22 @@
+# 严禁上传任何密钥与环境变量
+.env
+.env.*
+*.key
+*.pem
+*secret*
+api_key*
+
+# 临时与草稿文件
+_scratch/
+*.fixed.json
+*.bak
+*.tmp
+*.log
+
+# 系统与编辑器文件
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+node_modules/

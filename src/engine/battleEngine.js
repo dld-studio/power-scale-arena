@@ -627,7 +627,9 @@
 
       // 闪避判定（范围洗地 / 领域必中 / 时停 绕过闪避）
       const isAoe = trait.attackForm === '范围洗地';
-      const isGuaranteed = Boolean(eOpts.guaranteedHit || (attacker.domain && attacker.domain.guaranteedHit));
+      const isGuaranteed = Boolean(
+        eOpts.guaranteedHit || eff.guaranteedHit || (attacker.domain && attacker.domain.guaranteedHit)
+      );
 
       // 预知机制（precognition）：无视速度差 ΔV 强制预判闪避，并可打断多动连击
       if (!isAoe && !isGuaranteed) {
@@ -664,19 +666,19 @@
         return false;
       }
 
-      // 不可侵判定（无突破标签、非领域必中、无能力抹消，且未高出自身 1 个大级 ΔL < 1.0 -> 强制 0 伤害）
+      // 不可侵判定（无突破标签、非领域必中、无能力抹消，且 ATK <= DEF + 0.25 -> 强制 0 伤害）
       const invincibleTrait = getPassiveTraits(defender, 'invincible')[0];
       if (invincibleTrait) {
         const attackerNullifiesInv = canNullifyTrait(attacker, invincibleTrait);
         const bypassTags = (invincibleTrait.effect && invincibleTrait.effect.bypassTags) || ['时空', '因果/概念'];
         const hasBypass = hasTagOverlap(skillTags, bypassTags);
         const rawDeltaL = Number((atkStats.atk - defStats.def).toFixed(3));
-        if (!attackerNullifiesInv && !hasBypass && !isGuaranteed && rawDeltaL < 1.0) {
+        if (!attackerNullifiesInv && !hasBypass && !isGuaranteed && atkStats.atk <= defStats.def + 0.25) {
           const preZeroDmg = Math.max(
             1,
             Math.round(
-              30 *
-                Math.pow(4, Math.max(-10, Math.min(10, rawDeltaL))) *
+              24 *
+                Math.pow(2.2, Math.max(-10, Math.min(10, rawDeltaL))) *
                 Number(eff.mult || 1.0) *
                 Math.max(1, Number(eff.hits || 1))
             )
@@ -690,7 +692,7 @@
           pushLog(
             round,
             'invincible',
-            `${text} [ΔL=${rawDeltaL >= 0 ? '+' : ''}${rawDeltaL} < 1.0, 非必中无穿透, 伤害归0]`
+            `${text} [ATK ${atkStats.atk} <= DEF ${defStats.def}+0.25, 非必中无穿透, 伤害归0]`
           );
           return false;
         }
@@ -710,8 +712,8 @@
       const effectiveDefL = defStats.def - ignoreDefL;
       const deltaL = Number((atkStats.atk - effectiveDefL).toFixed(3));
 
-      // 基础线性伤害 = 30 * 4^ΔL
-      const baseDmg = 30 * Math.pow(4, Math.max(-10, Math.min(10, deltaL)));
+      // 基础线性伤害 = 24 * 2.2^ΔL
+      const baseDmg = 24 * Math.pow(2.2, Math.max(-10, Math.min(10, deltaL)));
 
       // 技巧乘区 & 暴击
       const tecMetrics = RULES.getTechniqueMetrics(atkStats.tec, defStats.tec, attacker.tier, defender.tier);
@@ -732,8 +734,8 @@
       const rawTotal = baseDmg * tecMetrics.tecMult * spdMult * critMult * skillMult * hits * reduceMult;
       let finalDmg = Math.max(1, Math.round(rawTotal));
 
-      // 秒杀线判定：最终伤害 >= 守方当前HP × 1.2 或 ΔL >= 1.5
-      const isOneShot = finalDmg >= defender.hp * 1.2 || deltaL >= 1.5;
+      // 秒杀线判定：最终伤害 >= 守方当前HP × 1.8 或 ΔL >= 1.8
+      const isOneShot = finalDmg >= defender.hp * 1.8 || deltaL >= 1.8;
       if (isOneShot) {
         finalDmg = Math.max(finalDmg, defender.hp);
       }

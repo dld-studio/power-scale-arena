@@ -4,11 +4,11 @@
   const NS = (global.PowerScale = global.PowerScale || {});
 
   const TIERS = {
-    T0: { id: 'T0', num: 0, name: 'T0 普通人', vsbw: '10-B', lMin: 1.6, lMax: 2.0, baseCost: 10, color: '#94a3b8' },
-    T1: { id: 'T1', num: 1, name: 'T1 强人类/街头', vsbw: '10-A ~ 9-C', lMin: 2.5, lMax: 4.2, baseCost: 25, color: '#38bdf8' },
-    T2: { id: 'T2', num: 2, name: 'T2 爆墙级', vsbw: '9-B', lMin: 4.2, lMax: 7.3, baseCost: 50, color: '#34d399' },
-    T3: { id: 'T3', num: 3, name: 'T3 爆楼级', vsbw: '9-A ~ 8-C', lMin: 7.3, lMax: 9.9, baseCost: 80, color: '#fbbf24' },
-    T4: { id: 'T4', num: 4, name: 'T4 街区级', vsbw: '8-B', lMin: 10.7, lMax: 11.6, baseCost: 120, color: '#f43f5e' },
+    T0: { id: 'T0', num: 0, name: 'T0 普通人', vsbw: '10-B', lMin: 1.6, lMax: 2.0, baseCost: 20, color: '#94a3b8' },
+    T1: { id: 'T1', num: 1, name: 'T1 强人类/街头', vsbw: '10-A ~ 9-C', lMin: 2.5, lMax: 4.2, baseCost: 60, color: '#38bdf8' },
+    T2: { id: 'T2', num: 2, name: 'T2 爆墙级', vsbw: '9-B', lMin: 4.2, lMax: 7.3, baseCost: 130, color: '#34d399' },
+    T3: { id: 'T3', num: 3, name: 'T3 爆楼级', vsbw: '9-A ~ 8-C', lMin: 7.3, lMax: 9.9, baseCost: 220, color: '#fbbf24' },
+    T4: { id: 'T4', num: 4, name: 'T4 街区级', vsbw: '8-B', lMin: 10.7, lMax: 11.6, baseCost: 340, color: '#f43f5e' },
     // 以下是高位格技能标注用（V1 角色本体上限为 T4）
     T5: { id: 'T5', num: 5, name: 'T5 城市/越级', vsbw: '8-A ~ 7-C', lMin: 12.0, lMax: 14.5, baseCost: 170, color: '#c084fc' },
     T6: { id: 'T6', num: 6, name: 'T6 规则/岛国级', vsbw: '7-B ~ 6-C', lMin: 15.0, lMax: 20.0, baseCost: 220, color: '#a855f7' },
@@ -34,9 +34,10 @@
 
   const COST_ROOMS = [
     { id: 'free', name: '自由斗蛐蛐（不限 Cost）', limit: Infinity },
-    { id: 'street', name: '街头限点房（≤ 150 Cost）', limit: 150 },
-    { id: 'building', name: '爆楼限点房（≤ 250 Cost）', limit: 250 },
-    { id: 'block', name: '街区巅峰房（≤ 380 Cost）', limit: 380 }
+    { id: 'street', name: '街头限点房（≤ 160 Cost）', limit: 160 },
+    { id: 'wall', name: '爆墙限点房（≤ 210 Cost）', limit: 210 },
+    { id: 'building', name: '爆楼限点房（≤ 310 Cost）', limit: 310 },
+    { id: 'block', name: '街区巅峰房（≤ 600 Cost）', limit: 600 }
   ];
 
   const LIMIT_RULES = {

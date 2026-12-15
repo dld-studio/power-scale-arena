@@ -55,7 +55,7 @@
     for (const key of [
       'atkDeltaL', 'defDeltaL', 'spdDeltaV', 'defBonusL', 'atkBonusL', 'ignoreDefL',
       'critBonus', 'dodgeBonus', 'tecPerRound', 'dmgReducePct', 'healPct', 'healRatio',
-      'mult', 'endBurstMult', 'counterMult', 'dotDamage', 'spdDebuff', 'stunChance', 'triggerHpBelow'
+      'mult', 'endBurstMult', 'counterMult', 'dotDamage', 'spdDebuff', 'stunChance', 'triggerHpBelow', 'reflectRatio'
     ]) {
       if (key in effect) effect[key] = bounded(effect[key], undefined);
     }
@@ -668,14 +668,16 @@
         return false;
       }
 
-      // 不可侵判定（无突破标签、非领域必中、无能力抹消，且 ATK <= DEF + 0.16 -> 强制 0 伤害）
+      // 不可侵判定（无突破标签、非领域必中、无能力抹消，且 ATK <= DEF + 宽限 -> 强制 0 伤害；若为反射上位则反弹伤害）
       const invincibleTrait = getPassiveTraits(defender, 'invincible')[0];
       if (invincibleTrait) {
         const attackerNullifiesInv = canNullifyTrait(attacker, invincibleTrait);
         const bypassTags = (invincibleTrait.effect && invincibleTrait.effect.bypassTags) || ['时空', '因果/概念'];
         const hasBypass = hasTagOverlap(skillTags, bypassTags);
+        const reflectRatio = Number((invincibleTrait.effect && invincibleTrait.effect.reflectRatio) || 0);
+        const invGrace = reflectRatio > 0 ? 0.35 : 0.16;
         const rawDeltaL = Number((atkStats.atk - defStats.def).toFixed(3));
-        if (!attackerNullifiesInv && !hasBypass && !isGuaranteed && atkStats.atk <= defStats.def + 0.16) {
+        if (!attackerNullifiesInv && !hasBypass && !isGuaranteed && atkStats.atk <= defStats.def + invGrace) {
           const preZeroDmg = Math.max(
             1,
             Math.round(
@@ -685,17 +687,36 @@
                 Math.max(1, Number(eff.hits || 1))
             )
           );
-          const text = formatQuote(
-            'invincible_zero',
-            { attacker: attacker.name, defender: defender.name, skill: trait.name, dmg: preZeroDmg, hits: 1 },
-            `【不可侵·0伤害】${attacker.name} 的「${trait.name}」被 ${defender.name} 的「${invincibleTrait.name}」完全隔绝！`,
-            rng
-          );
-          pushLog(
-            round,
-            'invincible',
-            `${text} [ATK ${atkStats.atk} <= DEF ${defStats.def}+0.16, 非必中无穿透, 伤害归0]`
-          );
+          if (reflectRatio > 0) {
+            const reflectDmg = Math.max(1, Math.round(preZeroDmg * reflectRatio));
+            attacker.hp = Math.max(0, attacker.hp - reflectDmg);
+            pushLog(
+              round,
+              'invincible',
+              `【矢量反射·反伤】${defender.name} 的「${invincibleTrait.name}」逆转来袭矢量，伤害归0并将 ${reflectDmg} 点伤害反弹给 ${attacker.name}！ [ATK ${atkStats.atk} <= DEF ${defStats.def}+${invGrace}, 剩余HP: ${attacker.hp}/${attacker.maxHp}]`
+            );
+            if (attacker.hp <= 0) {
+              checkLethalAndRevive(
+                attacker,
+                defender,
+                round,
+                `${defender.name} 以「${invincibleTrait.name}」反弹击败 ${attacker.name}`,
+                eOpts.defeats
+              );
+            }
+          } else {
+            const text = formatQuote(
+              'invincible_zero',
+              { attacker: attacker.name, defender: defender.name, skill: trait.name, dmg: preZeroDmg, hits: 1 },
+              `【不可侵·0伤害】${attacker.name} 的「${trait.name}」被 ${defender.name} 的「${invincibleTrait.name}」完全隔绝！`,
+              rng
+            );
+            pushLog(
+              round,
+              'invincible',
+              `${text} [ATK ${atkStats.atk} <= DEF ${defStats.def}+${invGrace}, 非必中无穿透, 伤害归0]`
+            );
+          }
           return false;
         }
         if (attackerNullifiesInv) {

@@ -167,23 +167,43 @@ function computeGroupRankings(cards, runPair, seeds) {
   return list;
 }
 
+function sampleRepresentativeCards(cards, maxCount, costMap) {
+  if (cards.length <= maxCount) return cards.slice();
+  const sorted = cards.slice().sort((a, b) => {
+    const diff = (costMap.get(a.id) || 0) - (costMap.get(b.id) || 0);
+    return diff !== 0 ? diff : a.id.localeCompare(b.id);
+  });
+  const picked = [];
+  const step = (sorted.length - 1) / (maxCount - 1);
+  for (let i = 0; i < maxCount; i++) {
+    picked.push(sorted[Math.round(i * step)]);
+  }
+  return picked;
+}
+
 function runFullOrQuick(mode, roster, RULES, ENGINE) {
-  const seeds = mode === 'full' ? 1000 : 200;
+  const isQuick = mode === 'quick';
+  const seeds = mode === 'full' ? 1000 : 100;
   const runPair = createPairRunner(ENGINE);
   const byId = (id) => roster.find((c) => c.id === id);
   const costMap = new Map(roster.map((c) => [c.id, RULES.calculateCost(c).total]));
   const out = [];
 
-  out.push(`# 《量级论大乱斗》平衡跑分报告（${mode === 'full' ? 'Full' : 'Quick'} 模式，每组 ${seeds} 种子）`);
+  out.push(
+    `# 《量级论大乱斗》平衡跑分报告（${isQuick ? 'Quick 抽样' : 'Full 全量'}模式，每组 ${seeds} 种子，卡池 ${roster.length} 人）`
+  );
   out.push('');
 
   // ==================== 模块 A：同级内战 ====================
-  out.push('## 模块 A：各量级（T0~T4）同级内战汇总');
+  out.push(
+    `## 模块 A：各量级（T0~T4）同级内战汇总${isQuick ? '（每级按 Cost 区间抽取最多 10 名代表）' : ''}`
+  );
   const rowsA = [];
   for (const tierId of RULES.V1_TIER_IDS) {
-    const group = roster.filter((c) => c.tier === tierId);
+    const fullGroup = roster.filter((c) => c.tier === tierId);
+    const group = isQuick ? sampleRepresentativeCards(fullGroup, 10, costMap) : fullGroup;
     if (group.length < 2) {
-      rowsA.push([tierId, group.length, '-', '-', '-', '-', '-']);
+      rowsA.push([tierId, fullGroup.length, '-', '-', '-', '-', '-']);
       continue;
     }
     let pairCount = 0;
@@ -204,7 +224,7 @@ function runFullOrQuick(mode, roster, RULES, ENGINE) {
     const bot = ranked[ranked.length - 1];
     rowsA.push([
       tierId,
-      group.length,
+      isQuick ? `${group.length}/${fullGroup.length}` : fullGroup.length,
       (sumRounds / pairCount).toFixed(2),
       fmtPct(sumOneShot / pairCount),
       `${extremeCount}/${pairCount} (${fmtPct(extremeCount / pairCount)})`,
@@ -212,7 +232,7 @@ function runFullOrQuick(mode, roster, RULES, ENGINE) {
       `${bot.card.name} (${fmtPct(bot.avgWinRate)})`
     ]);
   }
-  out.push(makeTable(['量级', '人数', '平均回合', '秒杀率', '极端死局(≥95%)', '领跑者', '垫底者'], rowsA));
+  out.push(makeTable(['量级', '抽样/总人数', '平均回合', '秒杀率', '极端死局(≥95%)', '领跑者', '垫底者'], rowsA));
   out.push('');
 
   // ==================== 模块 B：跨大级压制 ====================
@@ -224,8 +244,10 @@ function runFullOrQuick(mode, roster, RULES, ENGINE) {
   ];
   const rowsB = [];
   for (const [hiTier, loTier] of crossPairs) {
-    const hiGroup = roster.filter((c) => c.tier === hiTier);
-    const loGroup = roster.filter((c) => c.tier === loTier);
+    const hiAll = roster.filter((c) => c.tier === hiTier);
+    const loAll = roster.filter((c) => c.tier === loTier);
+    const hiGroup = isQuick ? sampleRepresentativeCards(hiAll, 4, costMap) : hiAll;
+    const loGroup = isQuick ? sampleRepresentativeCards(loAll, 4, costMap) : loAll;
     let pairs = 0;
     let sumWin = 0;
     let sumOneShot = 0;
@@ -272,7 +294,8 @@ function runFullOrQuick(mode, roster, RULES, ENGINE) {
     ]);
   }
   const ger = byId('giorno_giovanna_ger');
-  const t4List = roster.filter((c) => c.tier === 'T4');
+  const t4All = roster.filter((c) => c.tier === 'T4');
+  const t4List = isQuick ? sampleRepresentativeCards(t4All, 10, costMap) : t4All;
   if (ger && t4List.length > 0) {
     let sumWin = 0;
     let sumRounds = 0;
@@ -284,7 +307,7 @@ function runFullOrQuick(mode, roster, RULES, ENGINE) {
       sumOneShot += r.oneShotRate;
     }
     rowsC.push([
-      `${ger.name} (${ger.tier}) vs 全体 T4 (${t4List.length}名)`,
+      `${ger.name} (${ger.tier}) vs T4 代表 (${t4List.length}/${t4All.length}名)`,
       `${fmtPct(sumWin / t4List.length)} / ${fmtPct(1 - sumWin / t4List.length)}`,
       (sumRounds / t4List.length).toFixed(2),
       fmtPct(sumOneShot / t4List.length)
@@ -294,12 +317,13 @@ function runFullOrQuick(mode, roster, RULES, ENGINE) {
   out.push('');
 
   // ==================== 模块 D：限点房榜单 ====================
-  out.push('## 模块 D：各限点房超模与垫底榜');
+  out.push(`## 模块 D：各限点房超模与垫底榜${isQuick ? '（按 Cost 区间抽取最多 8 名代表）' : ''}`);
   const rowsD = [];
   for (const room of RULES.COST_ROOMS) {
-    const eligible = roster.filter((c) => costMap.get(c.id) <= room.limit);
+    const eligibleAll = roster.filter((c) => costMap.get(c.id) <= room.limit);
+    const eligible = isQuick ? sampleRepresentativeCards(eligibleAll, 8, costMap) : eligibleAll;
     if (eligible.length < 2) {
-      rowsD.push([room.name, eligible.length, '-', '-']);
+      rowsD.push([room.name, eligibleAll.length, '-', '-']);
       continue;
     }
     const ranked = computeGroupRankings(eligible, runPair, seeds);
@@ -312,9 +336,14 @@ function runFullOrQuick(mode, roster, RULES, ENGINE) {
       .reverse()
       .map((x) => `${x.card.name}(${fmtPct(x.avgWinRate)})`)
       .join(', ');
-    rowsD.push([room.name, eligible.length, top3, bot3]);
+    rowsD.push([
+      room.name,
+      isQuick ? `${eligible.length}/${eligibleAll.length}` : eligibleAll.length,
+      top3,
+      bot3
+    ]);
   }
-  out.push(makeTable(['限点房', '入场人数', 'Top 3 超模', 'Bottom 3 垫底'], rowsD));
+  out.push(makeTable(['限点房', '抽样/入场人数', 'Top 3 超模', 'Bottom 3 垫底'], rowsD));
 
   return out.join('\n');
 }

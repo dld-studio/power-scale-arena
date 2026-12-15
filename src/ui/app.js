@@ -6,10 +6,16 @@
   const ENGINE = NS.ENGINE;
   const STORAGE = NS.STORAGE;
   const VERSION_STORAGE_KEY = 'powerscale_app_version';
-  const DEFAULT_VERSION = 'V1.8.1';
+  const DEFAULT_VERSION = 'v0.9.0';
 
   const state = {
     cards: [],
+    picker: {
+      side: 'left',
+      tier: 'ALL',
+      query: '',
+      hideOverCost: false
+    },
     arena: {
       mode: 'auto',
       roomId: 'free',
@@ -163,6 +169,11 @@
       for (const c of eligible) select.add(new Option(`[${c.tier}] ${c.name} (${RULES.calculateCost(c).total} Cost)`, c.id));
       select.value = card.id;
       select.onchange = () => { state.arena[key] = select.value; renderArenaSelectors(); };
+      const pickerTrigger = el.querySelector('.fighter-select');
+      pickerTrigger.onclick = (ev) => {
+        ev.preventDefault();
+        openFighterPicker(side);
+      };
       el.querySelector('.inspect').onclick = e => {
         const hidden = el.querySelector('.traits').classList.toggle('hidden');
         e.currentTarget.setAttribute('aria-expanded', String(!hidden));
@@ -812,7 +823,16 @@
           gojo_vs_touma: ['gojo_satoru', 'kamijou_touma'],
           t0_vs_t4: ['normal_adult_male', 'gojo_satoru'],
           killua_vs_t800: ['killua_zoldyck', 't800_terminator'],
-          sukuna_vs_gojo: ['ryomen_sukuna', 'gojo_satoru']
+          sukuna_vs_gojo: ['ryomen_sukuna', 'gojo_satoru'],
+          gojo_vs_accelerator: ['gojo_satoru', 'accelerator_early'],
+          ichigo_vs_luffy: ['ichigo_arrancar_wangba', 'luffy_enies_lobby_wangba'],
+          dabura_vs_mahoraga: ['dabura_modulo_early', 'mahoraga'],
+          jotaro_vs_dio: ['kujo_jotaro', 'dio_brando_p3'],
+          muzan_vs_yujiro: ['kibutsuji_muzan', 'hanma_yujiro'],
+          tooru_vs_spiderman: ['tooru_wou_wangba_t0', 'spider_man'],
+          touma_vs_wick: ['kamijou_touma', 'john_wick'],
+          touma_vs_kuroko: ['kamijou_touma', 'shirai_kuroko'],
+          kazuma_vs_megumin: ['satou_kazuma', 'megumin']
         };
         const pair = map[btn.dataset.quick];
         if (!pair) return;
@@ -974,10 +994,129 @@
       }
     });
 
+    // ==================== 179人搜索选人弹窗 ====================
+    function renderPickerTierTabs() {
+      const tabs = ['ALL', ...RULES.V1_TIER_IDS];
+      $('pickerTierTabs').innerHTML = tabs
+        .map(
+          (t) =>
+            `<button type="button" class="picker-tier-btn ${state.picker.tier === t ? 'active' : ''}" data-ptier="${t}">${t === 'ALL' ? '全部' : t}</button>`
+        )
+        .join('');
+    }
+
+    function renderFighterPickerGrid() {
+      const room = RULES.COST_ROOMS.find((r) => r.id === state.arena.roomId) || RULES.COST_ROOMS[0];
+      const currentId = state.arena[state.picker.side + 'Id'];
+      const kw = state.picker.query.trim().toLowerCase();
+
+      const items = state.cards
+        .map((c) => {
+          const cost = RULES.calculateCost(c).total;
+          return { card: c, cost, overCost: cost > room.limit };
+        })
+        .filter(({ card, overCost }) => {
+          if (state.picker.tier !== 'ALL' && card.tier !== state.picker.tier) return false;
+          if (state.picker.hideOverCost && overCost) return false;
+          if (kw) {
+            const hay = `${card.name} ${card.work} ${card.setName || ''} ${card.id}`.toLowerCase();
+            if (!hay.includes(kw)) return false;
+          }
+          return true;
+        });
+
+      const eligibleCount = items.filter((x) => !x.overCost).length;
+      $('pickerRoomBadge').textContent = `当前房间：${room.name}`;
+      $('pickerMeta').textContent = `共匹配 ${items.length} 名角色（当前房间可选 ${eligibleCount} 名）`;
+
+      $('pickerGrid').innerHTML = items.length
+        ? items
+            .map(({ card, cost, overCost }) => {
+              const tierInfo = RULES.getTierInfo(card.tier);
+              const isSelected = card.id === currentId;
+              return `
+              <button type="button" class="picker-card ${isSelected ? 'selected' : ''} ${overCost ? 'over-cost' : ''}" data-pick-id="${escapeHtml(card.id)}" ${overCost ? 'disabled' : ''}>
+                <div class="picker-card-top">
+                  <span class="tier-pill" style="background:${tierInfo.color}">${card.tier}</span>
+                  <span class="cost-pill">${cost} Cost</span>
+                </div>
+                <div class="picker-card-name" title="${escapeHtml(card.name)}">${escapeHtml(card.name)}</div>
+                <div class="picker-card-work" title="${escapeHtml(card.work)}">${escapeHtml(card.work)}${card.setName ? ` · ${escapeHtml(card.setName)}` : ''}</div>
+                <div class="picker-card-stats">
+                  <span>ATK ${card.stats.atk}</span>
+                  <span>DEF ${card.stats.def}</span>
+                  <span>SPD ${card.stats.spd}</span>
+                  <span>HP ${card.stats.hp}</span>
+                </div>
+                ${overCost ? '<div class="picker-over-tag">超出当前房间限点</div>' : ''}
+              </button>`;
+            })
+            .join('')
+        : '<div class="muted" style="grid-column:1/-1;padding:24px;text-align:center;">未找到匹配的角色，请调整关键词或量级筛选。</div>';
+    }
+
+    function closeFighterPicker() {
+      $('fighterPickerModal').classList.add('hidden');
+    }
+
+    global.__openFighterPicker = function (side) {
+      state.picker.side = side;
+      state.picker.query = '';
+      $('pickerSearchInput').value = '';
+      $('pickerTitle').textContent = side === 'left' ? '选择左方出战角色 (P1)' : '选择右方出战角色 (P2)';
+      renderPickerTierTabs();
+      renderFighterPickerGrid();
+      $('fighterPickerModal').classList.remove('hidden');
+      $('pickerSearchInput').focus();
+    };
+
+    $('fighterPickerModal').addEventListener('click', (e) => {
+      if (e.target.closest('[data-picker-close]')) {
+        closeFighterPicker();
+        return;
+      }
+      const tierBtn = e.target.closest('[data-ptier]');
+      if (tierBtn) {
+        state.picker.tier = tierBtn.dataset.ptier;
+        renderPickerTierTabs();
+        renderFighterPickerGrid();
+        return;
+      }
+      const cardBtn = e.target.closest('[data-pick-id]');
+      if (cardBtn && !cardBtn.disabled) {
+        const key = state.picker.side + 'Id';
+        state.arena[key] = cardBtn.dataset.pickId;
+        closeFighterPicker();
+        renderArenaSelectors();
+      }
+    });
+
+    $('pickerSearchInput').addEventListener('input', (e) => {
+      state.picker.query = e.target.value;
+      renderFighterPickerGrid();
+    });
+
+    $('pickerHideOverCost').addEventListener('change', (e) => {
+      state.picker.hideOverCost = e.target.checked;
+      renderFighterPickerGrid();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !$('fighterPickerModal').classList.contains('hidden')) {
+        closeFighterPicker();
+      }
+    });
+
     // 首次渲染
     renderArenaSelectors();
     renderRoster();
     loadCardIntoEditor(createBlankCard());
+  }
+
+  function openFighterPicker(side) {
+    if (typeof global.__openFighterPicker === 'function') {
+      global.__openFighterPicker(side);
+    }
   }
 
   if (document.readyState === 'loading') {

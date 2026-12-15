@@ -1,0 +1,6 @@
+{
+  "appId": "com.liangjilun.arena",
+  "appName": "量级论大乱斗",
+  "webDir": "www",
+  "android": { "allowMixedContent": false }
+}

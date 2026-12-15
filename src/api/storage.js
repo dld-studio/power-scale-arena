@@ -73,7 +73,7 @@
   }
 
   /**
-   * 获取完整卡池（内置 30 名 + 本地自制/覆盖卡牌）
+   * 获取完整卡池（内置角色 + 本地自制/覆盖卡牌）
    * 在 http(s) 环境下优先读取独立的 src/data/roster.json，file:// 双击打开时自动回退到 src/data/roster.js
    */
   async function loadBuiltInRoster() {
@@ -158,14 +158,18 @@
   async function importJson(jsonText) {
     const parsed = JSON.parse(jsonText);
     const list = Array.isArray(parsed) ? parsed : [parsed];
+    // 整库先校验，再一次写入，避免手机上反复序列化及半途失败留下部分覆盖。
+    const customMap = loadCustomMap();
     const saved = [];
     for (const item of list) {
       if (!item || typeof item !== 'object' || !item.stats) {
         throw new Error('JSON 格式不符合《量级论大乱斗》标准卡牌 Schema');
       }
-      const res = await saveCard(item);
+      const res = normalizeCard(item);
+      customMap[res.id] = res;
       saved.push(res);
     }
+    saveCustomMap(customMap);
     return saved;
   }
 

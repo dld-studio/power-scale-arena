@@ -6,7 +6,7 @@
   const ENGINE = NS.ENGINE;
   const STORAGE = NS.STORAGE;
   const VERSION_STORAGE_KEY = 'powerscale_app_version';
-  const DEFAULT_VERSION = 'v0.9.5';
+  const DEFAULT_VERSION = 'V1.0.0';
 
   const state = {
     cards: [],
@@ -144,10 +144,9 @@
           <div class="art">${crest(card)}</div>
           <div class="identity">
             <div class="player-tag">${i ? 'P2' : 'P1'} <span>${i ? 'CPU' : 'PLAYER'}</span></div>
-            <label class="fighter-select">
+            <button type="button" class="fighter-select" id="arena${i?'Right':'Left'}Select" aria-haspopup="dialog" aria-controls="fighterPickerModal" aria-label="选择${i?'右方 AI':'左方 P1'}角色，目前为${escapeHtml(card.name)}">
               <strong title="${escapeHtml(card.name)}">${escapeHtml(card.name)}</strong>${icon('down')}
-              <select id="arena${i?'Right':'Left'}Select" aria-label="选择${i?'右方 AI':'左方 P1'}角色"></select>
-            </label>
+            </button>
             <div class="fighter-work">${escapeHtml(card.work)}${card.setName ? ' · '+escapeHtml(card.setName) : ''}</div>
             <div class="fighter-tags">${badge(card.tier)} <span class="cost-pill">COST <b>${RULES.calculateCost(card).total}</b></span></div>
           </div>
@@ -165,15 +164,6 @@
           <div class="traits hidden"><div class="muted">速度档 · ${RULES.getSpeedLabel(card.stats.spd)}</div>${card.traits.map(t=>`<p>${badge(t.powerTier||card.tier)} <b>${escapeHtml(t.name)}</b> ${escapeHtml(t.desc)}</p>`).join('')}</div>
         </div>
         <div class="effects" aria-hidden="true"></div>`;
-      const select = el.querySelector('select');
-      for (const c of eligible) select.add(new Option(`[${c.tier}] ${c.name} (${RULES.calculateCost(c).total} Cost)`, c.id));
-      select.value = card.id;
-      select.onchange = () => { state.arena[key] = select.value; renderArenaSelectors(); };
-      const pickerTrigger = el.querySelector('.fighter-select');
-      pickerTrigger.onclick = (ev) => {
-        ev.preventDefault();
-        openFighterPicker(side);
-      };
       el.querySelector('.inspect').onclick = e => {
         const hidden = el.querySelector('.traits').classList.toggle('hidden');
         e.currentTarget.setAttribute('aria-expanded', String(!hidden));
@@ -542,6 +532,32 @@
   }
 
   // ==================== EDITOR ====================
+  // 保留文本框作为离线兜底。导出和文件保存分两步，确保浏览器下载仍由点击触发。
+  async function downloadJson() {
+    const text = $('edJsonArea').value.trim();
+    try {
+      const parsed = JSON.parse(text);
+      const name = (Array.isArray(parsed) ? 'arena-roster' : 'arena-card') + '.json';
+      const cap = global.Capacitor;
+      if (cap?.getPlatform?.() === 'android') {
+        const { saved } = await cap.nativePromise('ArenaFiles', 'saveJson', { name, text });
+        showEditorMessage(saved ? 'JSON 文件已保存。' : '已取消保存。');
+        return;
+      }
+      const blob = new Blob([text], { type: 'application/json;charset=utf-8' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = name;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+      showEditorMessage('已请求下载。若浏览器拦截下载，可复制 JSON。');
+    } catch (err) {
+      showEditorMessage(text ? '保存失败，可复制 JSON。' + err.message : '请先导出或粘贴 JSON。');
+    }
+  }
+
   function showEditorMessage(message) {
     $('edStatusMsg').textContent = message;
     if (global.matchMedia('(max-width:1000px)').matches) {
@@ -723,6 +739,7 @@
     resetBtn.title = `重置为默认版本号 (${DEFAULT_VERSION})`;
 
     function finishEdit(save) {
+      if (input.classList.contains('hidden')) return;
       if (save) applyVersion(input.value);
       input.classList.add('hidden');
       badge.classList.remove('hidden');
@@ -751,11 +768,12 @@
     });
 
     input.addEventListener('blur', () => finishEdit(true));
+    return () => finishEdit(false);
   }
 
   // ==================== INIT ====================
   async function init() {
-    initVersionBadge();
+    const cancelVersionEdit = initVersionBadge();
     state.cards = await STORAGE.listCards();
 
     // 填充静态下拉选项
@@ -976,6 +994,34 @@
       showEditorMessage('已导出当前卡牌 JSON。');
     });
 
+    $('btnDownloadJson').addEventListener('click', downloadJson);
+    $('btnCopyJson').addEventListener('click', async () => {
+      const area = $('edJsonArea');
+      if (!area.value.trim()) return showEditorMessage('请先导出或粘贴 JSON。');
+      try {
+        await navigator.clipboard.writeText(area.value);
+        showEditorMessage('JSON 已复制。');
+      } catch {
+        area.focus();
+        area.select();
+        showEditorMessage('已选中 JSON，请长按复制或按 Ctrl+C。');
+      }
+    });
+    $('btnReadJson').addEventListener('click', () => $('jsonFile').click());
+    $('jsonFile').addEventListener('change', async e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      e.target.value = '';
+      try {
+        const text = await file.text();
+        JSON.parse(text);
+        $('edJsonArea').value = text;
+        showEditorMessage('已读取文件。确认导入将覆盖本地同 ID 卡牌。');
+      } catch (err) {
+        showEditorMessage('读取失败：' + err.message);
+      }
+    });
+    $('btnApplyJson').addEventListener('click', () => $('btnImportJson').click());
     $('btnImportJson').addEventListener('click', async () => {
       try {
         const text = $('edJsonArea').value.trim();
@@ -983,6 +1029,7 @@
           showEditorMessage('请先在 JSON 区粘贴卡牌数据。');
           return;
         }
+        $('btnImportJson').disabled = $('btnApplyJson').disabled = true;
         const imported = await STORAGE.importJson(text);
         state.cards = await STORAGE.listCards();
         renderArenaSelectors();
@@ -991,6 +1038,8 @@
         showEditorMessage(`成功导入 ${imported.length} 张卡牌至本地卡池！`);
       } catch (err) {
         showEditorMessage(`导入失败：${err.message}`);
+      } finally {
+        $('btnImportJson').disabled = $('btnApplyJson').disabled = false;
       }
     });
 
@@ -1032,12 +1081,11 @@
       $('pickerGrid').innerHTML = items.length
         ? items
             .map(({ card, cost, overCost }) => {
-              const tierInfo = RULES.getTierInfo(card.tier);
               const isSelected = card.id === currentId;
               return `
               <button type="button" class="picker-card ${isSelected ? 'selected' : ''} ${overCost ? 'over-cost' : ''}" data-pick-id="${escapeHtml(card.id)}" ${overCost ? 'disabled' : ''}>
                 <div class="picker-card-top">
-                  <span class="tier-pill" style="background:${tierInfo.color}">${card.tier}</span>
+                  ${badge(card.tier)}
                   <span class="cost-pill">${cost} Cost</span>
                 </div>
                 <div class="picker-card-name" title="${escapeHtml(card.name)}">${escapeHtml(card.name)}</div>
@@ -1057,18 +1105,33 @@
 
     function closeFighterPicker() {
       $('fighterPickerModal').classList.add('hidden');
+      document.body.classList.remove('picker-open');
+      document.querySelectorAll('header,main').forEach(el => el.inert = false);
+      panel(state.picker.side).querySelector('.fighter-select')?.focus({preventScroll:true});
     }
 
-    global.__openFighterPicker = function (side) {
+    function openFighterPicker(side) {
       state.picker.side = side;
       state.picker.query = '';
+      state.picker.tier = 'ALL';
       $('pickerSearchInput').value = '';
       $('pickerTitle').textContent = side === 'left' ? '选择左方出战角色 (P1)' : '选择右方出战角色 (P2)';
       renderPickerTierTabs();
       renderFighterPickerGrid();
       $('fighterPickerModal').classList.remove('hidden');
-      $('pickerSearchInput').focus();
-    };
+      document.body.classList.add('picker-open');
+      document.querySelectorAll('header,main').forEach(el => el.inert = true);
+      $('pickerGrid').scrollTop = 0;
+      const focus = global.matchMedia('(pointer: coarse)').matches
+        ? document.querySelector('.picker-close-btn') : $('pickerSearchInput');
+      focus.focus({preventScroll:true});
+    }
+
+    for (const side of sides) {
+      panel(side).addEventListener('click', e => {
+        if (e.target.closest('.fighter-select')) openFighterPicker(side);
+      });
+    }
 
     $('fighterPickerModal').addEventListener('click', (e) => {
       if (e.target.closest('[data-picker-close]')) {
@@ -1088,6 +1151,7 @@
         state.arena[key] = cardBtn.dataset.pickId;
         closeFighterPicker();
         renderArenaSelectors();
+        panel(state.picker.side).querySelector('.fighter-select')?.focus({preventScroll:true});
       }
     });
 
@@ -1101,22 +1165,32 @@
       renderFighterPickerGrid();
     });
 
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !$('fighterPickerModal').classList.contains('hidden')) {
+    // Android 的系统返回键与桌面 Escape 共用相同的关闭顺序。
+    NS.dismissOverlay = () => {
+      if (!$('fighterPickerModal').classList.contains('hidden')) {
         closeFighterPicker();
+        return true;
       }
+      if (!$('appVersionInput').classList.contains('hidden')) {
+        cancelVersionEdit();
+        return true;
+      }
+      if ($('tab-editor').classList.contains('active') && $('edStatusMsg').textContent) {
+        $('edStatusMsg').textContent = '';
+        return true;
+      }
+      const expanded = document.querySelector('#tab-arena.active .inspect[aria-expanded=true]');
+      if (expanded) expanded.click();
+      return Boolean(expanded);
+    };
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && NS.dismissOverlay()) e.preventDefault();
     });
 
     // 首次渲染
     renderArenaSelectors();
     renderRoster();
     loadCardIntoEditor(createBlankCard());
-  }
-
-  function openFighterPicker(side) {
-    if (typeof global.__openFighterPicker === 'function') {
-      global.__openFighterPicker(side);
-    }
   }
 
   if (document.readyState === 'loading') {

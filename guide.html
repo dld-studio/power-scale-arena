@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>玩法说明 — 量级论大乱斗</title>
+<style>
+  :root {
+    --bg: #0b0f19;
+    --panel: #121826;
+    --panel-2: #0f1524;
+    --line: #ffffff1a;
+    --text: #eef2f9;
+    --muted: #9aa6ba;
+    --gold: #ffca38;
+    --blue: #38bdf8;
+    --green: #34d399;
+    --red: #fb7185;
+    --purple: #c084fc;
+    --mono: "Cascadia Mono", Consolas, "SFMono-Regular", monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; max-width: 100%; overflow-x: hidden; }
+  body {
+    color: var(--text);
+    background-color: var(--bg);
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -10%, #1e2a4a80, transparent 70%),
+      linear-gradient(#ffffff04 1px, transparent 1px),
+      linear-gradient(90deg, #ffffff04 1px, transparent 1px);
+    background-size: 100% 100%, 44px 44px, 44px 44px;
+    font: 15px/1.75 "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+    -webkit-text-size-adjust: 100%;
+  }
+  a { color: var(--blue); }
+  .wrap { width: min(980px, 100%); margin: 0 auto; padding: 0 16px 56px; }
+  /* 顶部返回栏 */
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    background: #0b0f19ee; backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line);
+  }
+  .topbar-inner {
+    width: min(980px, 100%); margin: 0 auto; padding: 8px 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+  .back-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 44px; padding: 0 16px;
+    border: 1px solid #ffca3855; border-radius: 8px;
+    background: #ffca3814; color: var(--gold);
+    font-size: 14px; font-weight: 700; text-decoration: none;
+    transition: background .16s, border-color .16s, transform .16s;
+  }
+  .back-btn:hover { background: #ffca3826; border-color: var(--gold); }
+  .back-btn:active { transform: translateY(1px) scale(.98); }
+  .topbar-tag { color: var(--muted); font: 12px var(--mono); letter-spacing: 1px; }
+  /* 头部 */
+  .hero { padding: 34px 0 8px; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    color: var(--blue); font: 700 12px var(--mono); letter-spacing: 2px;
+    border: 1px solid #38bdf844; background: #38bdf810; padding: 4px 10px; border-radius: 999px;
+  }
+  h1 {
+    margin: 14px 0 8px; font-size: clamp(26px, 5vw, 40px); font-weight: 900; line-height: 1.2;
+    letter-spacing: -.5px;
+  }
+  h1 em { font-style: italic; color: var(--gold); }
+  .hero p { margin: 0; color: var(--muted); max-width: 760px; }
+  /* 目录 */
+  .toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 8px; }
+  .toc a {
+    display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px;
+    border: 1px solid var(--line); border-radius: 999px; background: var(--panel);
+    color: #c8d2e2; font-size: 13px; text-decoration: none;
+  }
+  .toc a:hover { border-color: var(--blue); color: var(--blue); }
+  /* 区块 */
+  section { margin-top: 34px; scroll-margin-top: 72px; }
+  .sec-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+  .sec-num {
+    font: 800 13px var(--mono); color: #0b0f19; background: var(--gold);
+    padding: 2px 8px; border-radius: 5px; transform: skewX(-8deg);
+  }
+  h2 { margin: 0; font-size: clamp(19px, 3.4vw, 24px); font-weight: 800; }
+  h3 { margin: 0 0 8px; font-size: 16px; font-weight: 700; color: #fff; }
+  .card {
+    background: linear-gradient(160deg, #ffffff05, transparent 60%), var(--panel);
+    border: 1px solid var(--line); border-radius: 12px; padding: 16px;
+  }
+  .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); }
+  .grid-2 { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); }
+  .card p { margin: 0 0 6px; color: #cbd5e3; }
+  .card p:last-child { margin-bottom: 0; }
+  .tag {
+    display: inline-block; font: 700 11px var(--mono); padding: 1px 7px; border-radius: 4px;
+    border: 1px solid currentColor; vertical-align: middle;
+  }
+  .tag-gold { color: var(--gold); background: #ffca3812; }
+  .tag-blue { color: var(--blue); background: #38bdf812; }
+  .tag-green { color: var(--green); background: #34d39912; }
+  .tag-red { color: var(--red); background: #fb718512; }
+  .tag-purple { color: var(--purple); background: #c084fc12; }
+  code {
+    font: 12.5px var(--mono); color: var(--gold); background: #ffca380f;
+    border: 1px solid #ffca3830; border-radius: 4px; padding: 1px 5px;
+    overflow-wrap: anywhere;
+  }
+  .kbd { color: var(--blue); }
+  ul.clean { margin: 8px 0 0; padding-left: 18px; color: #cbd5e3; }
+  ul.clean li { margin: 5px 0; }
+  ul.clean li::marker { color: var(--gold); }
+  /* 表格 */
+  .table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; min-width: 560px; }
+  th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid #ffffff0d; vertical-align: top; }
+  th { color: var(--gold); font-size: 12.5px; font-weight: 700; background: #0e1422; white-space: nowrap; }
+  tr:last-child td { border-bottom: 0; }
+  td code { white-space: nowrap; }
+  .num { font-family: var(--mono); color: #fff; white-space: nowrap; }
+  /* 8维卡片 */
+  .stat-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); }
+  .stat {
+    border: 1px solid var(--line); border-left: 3px solid var(--blue); border-radius: 8px;
+    background: var(--panel-2); padding: 10px 12px;
+  }
+  .stat b { display: flex; align-items: baseline; gap: 6px; font-size: 15px; }
+  .stat b span { font: 700 11px var(--mono); color: var(--muted); }
+  .stat small { display: block; margin-top: 3px; color: #b6c2d4; font-size: 12.5px; line-height: 1.6; }
+  .stat.gold { border-left-color: var(--gold); }
+  .stat.green { border-left-color: var(--green); }
+  .stat.purple { border-left-color: var(--purple); }
+  .stat.red { border-left-color: var(--red); }
+  /* 机制卡 */
+  .mech { border-left: 3px solid var(--gold); }
+  .mech.blue { border-left-color: var(--blue); }
+  .mech.red { border-left-color: var(--red); }
+  .mech.green { border-left-color: var(--green); }
+  .mech.purple { border-left-color: var(--purple); }
+  .formula {
+    margin: 8px 0 0; padding: 9px 12px; border-radius: 8px;
+    background: #070b13; border: 1px dashed #ffffff26;
+    font: 13px/1.7 var(--mono); color: #d9e4f5; overflow-wrap: anywhere;
+  }
+  .formula b { color: var(--gold); }
+  .note {
+    margin-top: 12px; padding: 10px 12px; border-radius: 8px;
+    background: #38bdf80f; border: 1px solid #38bdf833; color: #c7d6e8; font-size: 13.5px;
+  }
+  .warn { background: #fb71850f; border-color: #fb718533; }
+  /* 房间卡 */
+  .room-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); }
+  .room {
+    border: 1px solid var(--line); border-top: 3px solid var(--blue); border-radius: 10px;
+    background: var(--panel); padding: 12px;
+  }
+  .room b { display: block; font-size: 14.5px; }
+  .room .limit { font: 800 18px var(--mono); color: var(--gold); margin: 4px 0; }
+  .room small { color: var(--muted); font-size: 12.5px; line-height: 1.55; display: block; }
+  .room:nth-child(2) { border-top-color: var(--green); }
+  .room:nth-child(3) { border-top-color: var(--gold); }
+  .room:nth-child(4) { border-top-color: var(--purple); }
+  .room:nth-child(5) { border-top-color: var(--red); }
+  /* 步骤 */
+  .steps { counter-reset: step; display: grid; gap: 10px; }
+  .step { position: relative; padding: 12px 12px 12px 46px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+  .step:before {
+    counter-increment: step; content: counter(step);
+    position: absolute; left: 12px; top: 12px; width: 24px; height: 24px;
+    display: grid; place-items: center; border-radius: 6px;
+    background: var(--gold); color: #0b0f19; font: 800 13px var(--mono);
+  }
+  .step b { color: #fff; }
+  .step p { margin: 2px 0 0; color: #c2cddd; font-size: 13.5px; }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chip { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: #ffffff0a; border: 1px solid var(--line); color: #c8d2e2; }
+  /* 梯度进度条感 */
+  .tier-open { color: var(--green); }
+  .tier-future { color: var(--muted); }
+  footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12.5px; text-align: center; }
+  @media (max-width: 560px) {
+    body { font-size: 14px; }
+    .wrap { padding: 0 12px 44px; }
+    .topbar-inner { padding: 8px 12px; }
+    .hero { padding: 22px 0 4px; }
+    .card { padding: 13px; }
+    section { margin-top: 26px; }
+    th, td { padding: 8px 9px; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="back-btn" href="index.html">← 返回竞技场</a>
+    <span class="topbar-tag">GUIDE / V1.0.0</span>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="hero">
+    <span class="eyebrow">⚡ 玩法说明书</span>
+    <h1>量级论大乱斗 <em>玩法指南</em></h1>
+    <p>1v1 动漫/影视战力斗蛐蛐。面板、公式、机制全部按量级对数硬算，拒绝口嗨。看完这篇，你就能自己开房、手操 P1，还能做一张不被群友骂超模的自制卡。</p>
+    <nav class="toc">
+      <a href="#quickstart">① 快速上手</a>
+      <a href="#rooms">② 五种对战房间</a>
+      <a href="#mechanics">③ 面板与机制</a>
+      <a href="#tiers">④ 卡池与量级梯度</a>
+      <a href="#editor">⑤ 卡牌编辑器</a>
+    </nav>
+  </div>
+
+  <!-- ==================== 1. 快速上手 ==================== -->
+  <section id="quickstart">
+    <div class="sec-head"><span class="sec-num">01</span><h2>核心玩法快速上手</h2></div>
+    <div class="grid-2">
+      <div class="card">
+        <h3>🤖 自动斗蛐蛐</h3>
+        <p>在「竞技场」选好双方角色，点 <span class="tag tag-gold">一键出结果</span> 直接跑完 30 回合内的整场对局；点 <span class="tag tag-gold">逐回合播放</span> 可一回合一看，适合慢慢品战报。</p>
+        <p>每回合会自动回 <b>8 点持久（STA）</b>，冷却也会自然递减。AI 会按技能倍率、冷却、持久和机制优先级出招——当然，数值差太大时它也只能硬着头皮上。</p>
+      </div>
+      <div class="card">
+        <h3>🎮 手动操控 P1</h3>
+        <p>顶部切到「手动操控 P1」，左侧角色就归你指挥。每回合可点：<b>常规打击</b>（不耗持久、无冷却）、<b>防御 / 蓄力</b>，或角色自带的主动招式 / 变身 / 领域。</p>
+        <p>点 <span class="tag tag-blue">下一回合</span> 结算当前指令，右侧 P2 仍由 AI 自动出招。</p>
+        <div class="note">
+          <b>防御 / 蓄力技巧：</b>本回合<b>受伤减半（-50%）</b>，并额外回复 <b>20 点持久</b>（不超过上限），但代价是这回合不出手。适合三种时机：① 对面大招蓄力或高倍率技能要来了，硬吃减半；② 持久见底、技能放不出来，先苟一回合回气；③ 拖到对面关键 buff/变身结束再反打。注意：被眩晕时无法进入防御姿态。
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 2. 房间 ==================== -->
+  <section id="rooms">
+    <div class="sec-head"><span class="sec-num">02</span><h2>五种对战房间</h2></div>
+    <p style="margin:0 0 12px;color:var(--muted);">房间 = <b>Cost 限点</b>。每张卡由系统按面板、词条、位格自动估价（<code>calculateCost</code>），选人弹窗里会标出当前房间和超点提示。限点房只允许 Cost 不超标的角色进场，自由房则不限。</p>
+    <div class="room-grid">
+      <div class="room">
+        <b>自由斗蛐蛐</b>
+        <div class="limit">∞</div>
+        <small>不限 Cost，随便拉满，跨量级对轰、验证机制都在这。</small>
+      </div>
+      <div class="room">
+        <b>街头限点房</b>
+        <div class="limit">≤ 160</div>
+        <small>普通人 / 强人类 / 街头武者互殴，菜鸡也能打满 30 回合。</small>
+      </div>
+      <div class="room">
+        <b>爆墙限点房</b>
+        <div class="limit">≤ 210</div>
+        <small>爆墙级为主力，低量级配点好的也能越级碰一碰。</small>
+      </div>
+      <div class="room">
+        <b>爆楼限点房</b>
+        <div class="limit">≤ 310</div>
+        <small>爆楼级高端局，数值与机制开始两头吃。</small>
+      </div>
+      <div class="room">
+        <b>街区巅峰房</b>
+        <div class="limit">≤ 600</div>
+        <small>V1 最高规格，T4 街区级全开，秒杀线一触即发。</small>
+      </div>
+    </div>
+    <div class="note">基准 Cost：<code>T0 = 20</code>、<code>T1 = 60</code>、<code>T2 = 130</code>、<code>T3 = 220</code>、<code>T4 = 340</code>。面板越高、词条越强、词条位格越级，Cost 越高。</div>
+  </section>
+
+  <!-- ==================== 3. 面板与机制 ==================== -->
+  <section id="mechanics">
+    <div class="sec-head"><span class="sec-num">03</span><h2>8 维面板与战斗机制一图流</h2></div>
+
+    <h3>① 八维面板：对数归对数，血量归血量</h3>
+    <div class="stat-grid">
+      <div class="stat gold"><b>ATK <span>攻击 / AP</span></b><small>焦耳对数 <code>L = log10(E)</code>，看能量密度与击穿表现，不按破坏面积压级。</small></div>
+      <div class="stat gold"><b>DEF <span>防御 / 耐久</span></b><small>同样是焦耳对数 <code>L</code>，决定你挨打时扣多少。</small></div>
+      <div class="stat green"><b>HP <span>血量</span></b><small>脱离对数！统一相对血量池 <code>50 ~ 200</code>，基准 100。</small></div>
+      <div class="stat green"><b>SPD <span>速度</span></b><small>速度对数 <code>V = log10(m/s)</code>，V1 范围 <code>0.5 ~ 6.5</code>。</small></div>
+      <div class="stat blue"><b>STA <span>持久</span></b><small><code>1 ~ 100</code>，放技能要花，每回合自然回 8。</small></div>
+      <div class="stat blue"><b>TEC <span>技巧</span></b><small><code>1 ~ 100</code>，同量级决定伤害乘区和暴击率。</small></div>
+      <div class="stat purple"><b>HAX <span>特殊能力</span></b><small><code>1 ~ 100</code>，领域/控制/即死等检定用。</small></div>
+      <div class="stat purple"><b>RES <span>特殊抗性</span></b><small><code>1 ~ 100</code>，硬扛 HAX 检定的本钱。</small></div>
+    </div>
+    <div class="note">V1 硬限制：<code>atk/def ≤ 11.6</code>、<code>spd ≤ 6.5</code>、<code>hp 50~200 整数</code>、单卡最多 <b>5 个词条</b>、最多打 <b>30 回合</b>（到点按剩余血量比例判胜）。</div>
+
+    <h3 style="margin-top:22px;">② 伤害公式：在线性域结算，绝不对 L 直接乘除</h3>
+    <div class="card">
+      <div class="formula">ΔL = ATK − DEF　　基础伤害 = <b>24 × 2.2<sup>ΔL</sup></b>　　最终伤害 = max(1, 基础 × 技巧乘区 × 速度乘区 × 暴击倍率 × 技能倍率 × 减伤)</div>
+      <ul class="clean">
+        <li><b>技巧乘区（同量级内）：</b>范围 <code>0.75 ~ 1.35</code>，基础暴击率 <b>5%</b>，技巧压制最高 <b>25%</b>，暴击 <b>×1.5</b>。</li>
+        <li><b>跨 1 个大级及以上：</b>技巧乘区衰减回 <code>1.0</code>、暴击率回 <code>5%</code>——力大砖飞面前，手法不值钱。</li>
+        <li><b>保底伤害：</b>破不了防也至少刮 <b>1 滴血</b>（被【不可侵】这类绝对防御挡下时才是 0）。</li>
+      </ul>
+    </div>
+
+    <h3 style="margin-top:22px;">③ 速度差阶梯：ΔV 决定谁先手、打几下、能不能闪</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>ΔV = V攻 − V守</th><th>行动次数</th><th>伤害乘区</th><th>守方闪避</th><th>通俗理解</th></tr></thead>
+        <tbody>
+          <tr><td class="num">≤ 0</td><td>1 动</td><td>×1.0（不倒扣）</td><td>0%</td><td>后手挨打，别想闪</td></tr>
+          <tr><td class="num">0 ~ 1</td><td>1 动</td><td>×1.0 ~ 1.25</td><td>0 ~ 20%</td><td>先手小优，擦边蹭到</td></tr>
+          <tr><td class="num">1 ~ 2</td><td><b>2 动</b></td><td>×1.25 ~ 1.50</td><td>25 ~ 50%</td><td>多打一拳，对面开始摸不到</td></tr>
+          <tr><td class="num">2 ~ 4</td><td><b>3 动</b></td><td>×1.50（封顶）</td><td>60 ~ 85%</td><td>残影连打，速度羞辱</td></tr>
+          <tr><td class="num">≥ 4</td><td><b>5 动</b></td><td>×1.50（封顶）</td><td><b>95%</b></td><td>快一万倍，绝对先手 + Speed Blitz</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note">闪避只对<b>单体、非必中</b>攻击生效；<span class="tag tag-blue">范围洗地</span> 和 <span class="tag tag-purple">领域必中</span> 直接绕过闪避。速度再快也躲不开洗地。</div>
+
+    <h3 style="margin-top:22px;">④ 关键机制：贴吧老哥最关心的六件事</h3>
+    <div class="grid-2">
+      <div class="card mech red">
+        <h3>💥 量级碾压·秒杀</h3>
+        <p>满足任意一条就触发：<b>最终伤害 ≥ 守方当前 HP × 1.8</b>，或 <b>ΔL ≥ 1.8</b>。触发后伤害直接抬到至少打空当前血条，战报刷【量级碾压·秒杀】。</p>
+        <p class="kicker" style="margin:0;color:var(--muted);font-size:13px;">量级差到这份上，别问机制了，问就是位数不够。</p>
+      </div>
+      <div class="card mech purple">
+        <h3>🛡 不可侵 & 矢量反射</h3>
+        <p><b>【不可侵】</b>：攻击不带 <code>时空</code> / <code>因果/概念</code> 穿透、不是领域必中、也没被能力抹消，且 <code>ATK ≤ DEF + 0.16</code> 时，伤害强制归 <b>0</b>。</p>
+        <p><b>【矢量反射】</b>是不可侵上位：宽限提高到 <code>+0.35</code>，伤害照样归 0，还按 <code>reflectRatio</code> 把伤害<b>原路反弹</b>给攻击者（一方通行前期就是 100% 反伤）。</p>
+      </div>
+      <div class="card mech blue">
+        <h3>✋ 幻想杀手：按标签抹消</h3>
+        <p>常驻被动，带 <code>能量/气</code>、<code>异能/术式</code>、<code>时空</code> 标签的攻击、护盾与领域会被直接免疫并驱散，连不可侵/领域都能打穿。</p>
+        <p>但<b>对纯物理无效</b>——所以当麻能拆掉无量空处和虚式·茈，却扛不住五条悟一记纯体术重拳。</p>
+      </div>
+      <div class="card mech green">
+        <h3>👁 预知：无视 ΔV，还能打断连打</h3>
+        <p>前兆感知、蜘蛛感应、雷达感官这类预判词条，面对非范围洗地、非领域必中的攻击时<b>无视速度差</b>，按词条给的 <code>50% ~ 65%</code> 概率强制预判闪避。</p>
+        <p>闪避成功若带打断效果，会<b>直接掐断敌方本回合剩余的多动连击</b>。速度再快也怕被读招。</p>
+      </div>
+      <div class="card mech gold">
+        <h3>⚖ 跨量级机制压制</h3>
+        <p>Δ = 受方本体量级 − 技能位格：<code>Δ ≤ 0</code> 全效 <b>×1</b>；<code>Δ = 1</code> 衰减 <b>×0.1</b>；<code>Δ ≥ 2</code> 彻底压制 <b>×0.001</b>。</p>
+        <p>被压到 ×0.001 时，控制、即死、动作归零这类机制<b>直接失效</b>。低量级机制卡别想越两级碰瓷。</p>
+      </div>
+      <div class="card mech">
+        <h3>🧩 其它高频机制</h3>
+        <p>变身（对数直接加）、领域（必中 + 眩晕检定 HAX vs RES）、再生与禁疗克制、复活/死亡回归、时停多动、规则即死、动作归零、护盾与减伤——都在编辑器词条预设和内置卡里能直接看到。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 4. 卡池与梯度 ==================== -->
+  <section id="tiers">
+    <div class="sec-head"><span class="sec-num">04</span><h2>卡池规模与量级梯度</h2></div>
+    <div class="card">
+      <p>当前 <b>V1.0.0</b> 已开放 <b>T0 ~ T4</b> 共 <b>179 名角色</b>，按量级分档、支持搜索筛选与 Cost 过滤。每个角色都有独立 8 维面板和 1~5 个机制词条。</p>
+      <p style="margin-bottom:0;">下方是 <b>T0 ~ T12 完整演进规划</b>：V1 只开到 T4 街区级；更高量级留给 V2.0+ 逐步解锁。<b>T12 为最终硬顶，永久排除 High 1-A+ / Tier 0 / 论天。</b></p>
+    </div>
+    <div class="table-wrap" style="margin-top:12px;">
+      <table>
+        <thead><tr><th>梯度</th><th>阶段</th><th>量级定位</th><th>VSBW 对应</th><th>状态</th></tr></thead>
+        <tbody>
+          <tr><td class="num">T0</td><td>普通人</td><td>纯肉身基准，HP 100</td><td>10-B</td><td class="tier-open">V1 开放</td></tr>
+          <tr><td class="num">T1</td><td>强人类 / 街头</td><td>特工、写实剑豪、街头武者</td><td>10-A ~ 9-C</td><td class="tier-open">V1 开放</td></tr>
+          <tr><td class="num">T2</td><td>爆墙</td><td>超级人体、爆墙级破坏</td><td>9-B</td><td class="tier-open">V1 开放</td></tr>
+          <tr><td class="num">T3</td><td>爆楼</td><td>爆屋 ~ 爆楼级</td><td>9-A ~ 8-C</td><td class="tier-open">V1 开放</td></tr>
+          <tr><td class="num">T4</td><td>街区</td><td>爆街级，V1 角色本体上限</td><td>8-B</td><td class="tier-open">V1 开放</td></tr>
+          <tr><td class="num">T5</td><td>爆城</td><td>爆城级（V1 仅作词条位格标注）</td><td>7-C ~ 7-B</td><td class="tier-future">V2.0 待开</td></tr>
+          <tr><td class="num">T6</td><td>爆岛</td><td>爆岛级</td><td>7-A ~ 6-C</td><td class="tier-future">V2.0 待开</td></tr>
+          <tr><td class="num">T7</td><td>大陆 / 行星</td><td>贴吧口语“高战”起点</td><td>6-A ~ 5-B</td><td class="tier-future">V2.0 封顶</td></tr>
+          <tr><td class="num">T8</td><td>恒星 / 星系</td><td>物理宇宙量级</td><td>4-C ~ 3-B</td><td class="tier-future">V2.0+</td></tr>
+          <tr><td class="num">T9</td><td>单体 / 有限多元</td><td>有限维度多元宇宙天花板</td><td>3-A ~ 2-B</td><td class="tier-future">V2.0+</td></tr>
+          <tr><td class="num">T10</td><td>可数无穷 ℵ0</td><td>严格数学流“汪吧中战”</td><td>2-A ~ High 1-B</td><td class="tier-future">V2.0+</td></tr>
+          <tr><td class="num">T11</td><td>不可数连续统 c / ℵ1</td><td>汪吧中战顶 ~ 论外边缘</td><td>1-C ~ High 1-B+</td><td class="tier-future">V2.0+</td></tr>
+          <tr><td class="num">T12</td><td>质性超越 / 不动点</td><td><b>最终硬顶</b></td><td>1-A ~ 1-A+</td><td class="tier-future">最终封顶</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note warn"><b>永久红线：</b>不收录 High 1-A+ / Tier 0 / 论天，也不做无限叠盒子的“我比你更无限”。量级梯度到 T12 封死。</div>
+  </section>
+
+  <!-- ==================== 5. 编辑器 ==================== -->
+  <section id="editor">
+    <div class="sec-head"><span class="sec-num">05</span><h2>卡牌编辑器与导入 / 导出</h2></div>
+    <div class="grid-2">
+      <div class="card">
+        <h3>🛠 怎么捏一张卡</h3>
+        <ul class="clean">
+          <li>在「卡牌编辑器」填名字、作品、量级（T0~T4）、是否人类、量级依据与 DC 备注。</li>
+          <li>填 8 维面板：<code>atk/def</code> 必须落在本体量级区间内，<code>spd 0.5~6.5</code>，<code>hp 50~200 整数</code>，<code>sta/tec/hax/res 1~100</code>。</li>
+          <li>最多加 <b>5 个词条</b>。每个词条选类型、来源标签、攻击形态，并单独标 <code>powerTier</code> 位格。</li>
+          <li>右侧实时显示 <b>Cost 估价明细</b>和「适配房间」提示，超点会被限点房拦下。</li>
+          <li>可以点内置预设一键套积木：不可侵、幻想杀手、超级赛亚人变身、动作归零、虚式·茈、无量空处等。</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>🚫 防超模 / 防自嗨守则</h3>
+        <ul class="clean">
+          <li><b>量级对得上号：</b>atk/def 不能跨出本体量级区间；纯肉身脆皮角色，<code>def</code> 按真实肉体填，防御靠带标签的护盾词条补。</li>
+          <li><b>标签别乱给：</b>纯异能/魔法系角色的普攻要标 <code>异能/术式</code> 或 <code>能量/气</code>，否则会被幻想杀手这类反制钻空子；纯物理默认 <code>物理</code>。</li>
+          <li><b>机制词条要写清位格：</b>即死、控制、归零这类越级机制有 <code>powerTier</code>，会被高量级对手按 ×0.1 / ×0.001 压制。</li>
+          <li><b>词条数 ≤ 5：</b>别想着“不可侵 + 幻想杀手 + 复活 + 时停 + 领域”全塞一张卡，Cost 也会让你在限点房进不去。</li>
+          <li><b>别自己发明效果：</b>效果走标准 <code>effect.kind</code> 体系，不写“无视一切防御直接获胜”这种裁判词。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="card" style="margin-top:12px;">
+      <h3>📦 导出 / 导入 JSON</h3>
+      <div class="steps">
+        <div class="step"><b>导出单卡</b><p>编辑好当前卡后，在编辑器底部「JSON 快速导入 / 导出区」点「导出单卡 JSON」，内容会出现在文本框里，复制即可分享到贴吧或群里。</p></div>
+        <div class="step"><b>导出整库</b><p>点「导出整库 JSON」把本地全部角色一次性导出到文本框，适合备份或整包迁移。</p></div>
+        <div class="step"><b>导入</b><p>把标准卡牌 JSON（单对象或数组）粘进文本框，点「导入 JSON」，成功后会提示导入张数并写入本地卡池；格式不对会直接报错。</p></div>
+        <div class="step"><b>怎么分享自制卡</b><p>导出单卡 JSON → 发文本/文件给朋友 → 对方在编辑器粘贴并导入。导入后去「卡池图鉴」或「竞技场」选人弹窗就能选到，记得看适配房间。</p></div>
+      </div>
+      <div class="note" style="margin-top:12px;">词条枚举必须严格匹配：类型 <code>常驻被动 / 主动招式 / 变身形态 / 领域结界</code>；来源标签 <code>物理 / 能量/气 / 异能/术式 / 时空 / 因果/概念 / 精神/灵魂</code>；攻击形态 <code>无 / 聚能/穿透 / 范围洗地</code>。</div>
+    </div>
+  </section>
+
+  <footer>
+    <p>《量级论大乱斗》V1.0.0 · 玩法说明页 · 规则数值以游戏内 <code>rules.js</code> 与战斗引擎为准</p>
+  </footer>
+</div>
+</body>
+</html>

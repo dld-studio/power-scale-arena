@@ -20,3 +20,8 @@ desktop.ini
 .vscode/
 .idea/
 node_modules/
+/www/
+/android/
+*.jks
+*.keystore
+*.apk

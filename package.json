@@ -1,0 +1,14 @@
+{
+  "name": "liangjilun-arena",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "apk:web": "node scripts/prepare-apk-web.js",
+    "apk:sync": "npm run apk:web && cap sync android && node scripts/configure-android.js"
+  },
+  "devDependencies": {
+    "@capacitor/android": "6.2.4",
+    "@capacitor/cli": "6.2.4",
+    "@capacitor/core": "6.2.4"
+  }
+}

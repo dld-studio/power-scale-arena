@@ -210,13 +210,15 @@
     return rng() < bounded(chance, 0, 0, 1) * supp;
   }
 
-  function checkHaxVsRes(attacker, defender, skillTierId, rng) {
+  function checkHaxVsRes(attacker, defender, skillTierId, rng, haxScale = 1) {
     const RULES = NS.RULES;
     const supp = RULES.getSuppressionFactor(defender.tier, skillTierId || attacker.tier);
     if (supp <= 0.001) {
       return { success: false, suppressed: true, supp, chance: 0 };
     }
-    const rawChance = Math.max(0.15, Math.min(0.92, 0.55 + (attacker.hax - defender.res) * 0.006));
+    // 只缩放线性 HAX，不放大保底概率，也不抵消位格压制。
+    const effectiveHax = Math.min(100, attacker.hax * bounded(haxScale, 1, 0, 2));
+    const rawChance = Math.max(0.15, Math.min(0.92, 0.55 + (effectiveHax - defender.res) * 0.006));
     const finalChance = rawChance * supp;
     return {
       success: rng() < finalChance,
@@ -346,6 +348,10 @@
 
     const actionPriority = ['transform', 'domain', 'time_stop', 'instant_kill', 'seal', 'damage'];
 
+    function actionCost(actor, trait) {
+      return actor.instantKillCharge[trait._idx] ? 0 : trait.staCost;
+    }
+
     // 选项预览与实际行动共享条件。预览只投影下一回合的回气和计时，不改变战斗状态。
     function actionStatus(actor, tr, round, preview = false) {
       const { effect, _idx: idx } = tr;
@@ -362,7 +368,7 @@
       else if (actor.stunRounds > 0) blocked = '眩晕中';
       else if (sealedLeft) blocked = '技能被封印';
       else if (cdLeft) blocked = '冷却中';
-      else if (sta < tr.staCost) blocked = '持久不足';
+      else if (sta < actionCost(actor, tr)) blocked = '持久不足';
       else if (alreadyActive) blocked = '效果已激活';
       else if (transforming && round < 2 && actor.hp / actor.maxHp >= bounded(effect.triggerHpBelow, 0.8, 0, 1)) {
         blocked = '未达到变身条件';
@@ -386,9 +392,17 @@
       const skillTags = Array.isArray(trait.tags) ? trait.tags : ['物理'];
       const skillTier = trait.powerTier || attacker.tier;
 
-      // 扣除持久与设置冷却（仅非反击/非领域引爆）
+      // 规则杀默认即发。显式多回合蓄力只在起手付费，完成或被拦截时进入冷却。
+      const instant = eff.kind === 'instant_kill';
+      const needed = instant ? Math.max(1, eff.chargeRounds ?? 1) : 1;
+      const progress = attacker.instantKillCharge[trait._idx] || 0;
+      let killCheck;
       if (!eOpts.freeCast) {
-        attacker.sta = Math.max(0, attacker.sta - (Number(trait.staCost) || 0));
+        attacker.sta = Math.max(0, attacker.sta - actionCost(attacker, trait));
+        if (instant) {
+          attacker.lastChargeRound[trait._idx] = round;
+          attacker.instantKillCharge[trait._idx] = 0;
+        }
         if (trait.cd > 0 && trait._idx >= 0) {
           attacker.cooldowns[trait._idx] = trait.cd;
         }
@@ -434,7 +448,13 @@
           !canNullifyTrait(attacker, zeroTrait)
         ) {
           const supp = RULES.getSuppressionFactor(attacker.tier, zeroTrait.powerTier || defender.tier);
-          if (passesSuppression(supp, rng)) {
+          const canReturn = passesSuppression(supp, rng);
+          // 同位格或更高的即发规则杀与归零对抗，共用一次检定。蓄力技仍先受归零。
+          if (canReturn && instant && needed === 1 && (!eff.requireHuman || defender.isHuman) &&
+              RULES.getTierNum(skillTier) >= RULES.getTierNum(zeroTrait.powerTier)) {
+            killCheck = checkHaxVsRes(attacker, defender, skillTier, rng, eff.haxScale);
+          }
+          if (canReturn && !killCheck?.success) {
             defender.sta = Math.max(0, defender.sta - (zeroTrait.staCost || 0));
             defender.cooldowns[zeroTrait._idx] = zeroTrait.cd || 2;
             pushLog(
@@ -456,7 +476,7 @@
               guaranteedHit: true,
               defeats: eOpts.defeats
             });
-          } else {
+          } else if (!canReturn) {
             const text = formatQuote(
               'tier_suppress',
               { attacker: defender.name, defender: attacker.name, skill: zeroTrait.name, dmg: 0, hits: 1 },
@@ -555,11 +575,10 @@
       }
 
       // 6. 规则即死（如死亡笔记）
-      if (eff.kind === 'instant_kill') {
-        attacker.lastChargeRound[trait._idx] = round;
-        const needed = Number(eff.chargeRounds || 2);
-        const cur = (attacker.instantKillCharge[trait._idx] || 0) + 1;
+      if (instant) {
+        const cur = progress + 1;
         if (cur < needed) {
+          delete attacker.cooldowns[trait._idx];
           attacker.instantKillCharge[trait._idx] = cur;
           pushLog(
             round,
@@ -568,7 +587,6 @@
           );
           return false;
         }
-        attacker.instantKillCharge[trait._idx] = 0;
         if (eff.requireHuman && !defender.isHuman) {
           pushLog(
             round,
@@ -577,12 +595,12 @@
           );
           return false;
         }
-        const check = checkHaxVsRes(attacker, defender, skillTier, rng);
+        const check = killCheck || checkHaxVsRes(attacker, defender, skillTier, rng, eff.haxScale);
         if (check.success) {
           pushLog(
             round,
             'ko',
-            `【规则即死】${attacker.name} 完成「${trait.name}」，${defender.name} 触发心脏麻痹即死！`
+            `【规则即死】${attacker.name} 完成「${trait.name}」，${defender.name} 触发规则即死！${killCheck ? ' [对抗归零成功]' : ''}`
           );
           defender.hp = 0;
           return checkLethalAndRevive(defender, attacker, round, `${attacker.name} 以「${trait.name}」规则即死 ${defender.name}`);
@@ -908,7 +926,7 @@
       for (const tr of A.traits) {
         if (tr.type === '常驻被动') continue;
         const { cdLeft, sealedLeft, alreadyActive, blocked } = actionStatus(A, tr, currentRound + 1, true);
-        const staCost = tr.staCost;
+        const staCost = actionCost(A, tr);
         const disabled = Boolean(winner || blocked);
 
         optionsList.push({

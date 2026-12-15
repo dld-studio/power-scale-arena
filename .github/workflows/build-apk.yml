@@ -1,0 +1,84 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK 34
+        run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
+      - name: Check static site and package offline assets
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          node --check src/engine/battleEngine.js
+          node --check src/ui/app.js
+          node scripts/sync-roster.js --check-only
+          node scripts/test-instant-kill.js
+          node scripts/prepare-apk-web.js
+      - name: Generate native project and install the Android entry point
+        run: |
+          npx --no-install cap add android
+          npx --no-install cap sync android
+          node scripts/configure-android.js
+      - name: Assemble and verify installable debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify "$apk"
+          for asset in index.html src/data/roster.json src/data/roster.js; do
+            unzip -p "$apk" "assets/public/$asset" | cmp - "../www/$asset"
+          done
+          cp "$apk" ../liangjilun-arena-debug.apk
+      - uses: actions/upload-artifact@v6
+        with:
+          name: liangjilun-arena-debug
+          path: liangjilun-arena-debug.apk
+          if-no-files-found: error
+          compression-level: 0
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: liangjilun-arena-debug
+      - name: Attach APK to tag release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" liangjilun-arena-debug.apk --clobber
+          else
+            gh release create "$TAG" liangjilun-arena-debug.apk --verify-tag \
+              --title "量级论大乱斗 $TAG" \
+              --notes "Android 调试签名测试包。更新前请导出本地卡牌，不同签名的 APK 不能直接覆盖安装。"
+          fi

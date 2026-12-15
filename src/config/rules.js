@@ -9,15 +9,20 @@
     T2: { id: 'T2', num: 2, name: 'T2 爆墙级', vsbw: '9-B', lMin: 4.2, lMax: 7.3, baseCost: 130, color: '#34d399' },
     T3: { id: 'T3', num: 3, name: 'T3 爆楼级', vsbw: '9-A ~ 8-C', lMin: 7.3, lMax: 9.9, baseCost: 220, color: '#fbbf24' },
     T4: { id: 'T4', num: 4, name: 'T4 街区级', vsbw: '8-B', lMin: 10.7, lMax: 11.6, baseCost: 340, color: '#f43f5e' },
-    // 以下是高位格技能标注用（V1 角色本体上限为 T4）
-    T5: { id: 'T5', num: 5, name: 'T5 城市/越级', vsbw: '8-A ~ 7-C', lMin: 12.0, lMax: 14.5, baseCost: 170, color: '#c084fc' },
-    T6: { id: 'T6', num: 6, name: 'T6 规则/岛国级', vsbw: '7-B ~ 6-C', lMin: 15.0, lMax: 20.0, baseCost: 220, color: '#a855f7' },
-    T10: { id: 'T10', num: 10, name: 'T10+ 时空/宇宙级', vsbw: '3-A ~ 2-C', lMin: 60.0, lMax: 80.0, baseCost: 350, color: '#ec4899' },
-    T15: { id: 'T15', num: 15, name: 'T15 魔神/超脱级', vsbw: '1-A+', lMin: 100.0, lMax: 999.0, baseCost: 500, color: '#f97316' }
+    // 以下是高位格技能标注用（V1 角色本体上限为 T4，全表硬顶为 T12）
+    T5: { id: 'T5', num: 5, name: 'T5 爆城级', vsbw: '7-C ~ 7-B', lMin: 12.0, lMax: 15.0, baseCost: 170, color: '#c084fc' },
+    T6: { id: 'T6', num: 6, name: 'T6 爆岛级', vsbw: '7-A ~ 6-C', lMin: 15.0, lMax: 20.0, baseCost: 220, color: '#a855f7' },
+    T7: { id: 'T7', num: 7, name: 'T7 大陆/行星级', vsbw: '6-A ~ 5-B', lMin: 20.0, lMax: 32.0, baseCost: 260, color: '#8b5cf6' },
+    T8: { id: 'T8', num: 8, name: 'T8 恒星/星系级', vsbw: '4-C ~ 3-B', lMin: 41.0, lMax: 65.0, baseCost: 300, color: '#6366f1' },
+    T9: { id: 'T9', num: 9, name: 'T9 单体/有限多元', vsbw: '3-A ~ 2-B', lMin: 70.0, lMax: 95.0, baseCost: 330, color: '#ec4899' },
+    T10: { id: 'T10', num: 10, name: 'T10 可数无穷 ℵ0', vsbw: '2-A ~ High 1-B', lMin: 100.0, lMax: 150.0, baseCost: 360, color: '#f472b6' },
+    T11: { id: 'T11', num: 11, name: 'T11 不可数连续统 c/ℵ1', vsbw: '1-C ~ High 1-B+', lMin: 150.0, lMax: 250.0, baseCost: 420, color: '#fb7185' },
+    T12: { id: 'T12', num: 12, name: 'T12 质性超越/不动点', vsbw: '1-A ~ 1-A+', lMin: 250.0, lMax: 999.0, baseCost: 500, color: '#f97316' },
+    T15: { id: 'T15', num: 12, name: 'T12+ 兼容映射', vsbw: '1-A+', lMin: 250.0, lMax: 999.0, baseCost: 500, color: '#f97316' }
   };
 
   const V1_TIER_IDS = ['T0', 'T1', 'T2', 'T3', 'T4'];
-  const ALL_POWER_TIER_IDS = ['T0', 'T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T10', 'T15'];
+  const ALL_POWER_TIER_IDS = ['T0', 'T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10', 'T11', 'T12'];
 
   const SOURCE_TAGS = ['物理', '能量/气', '异能/术式', '时空', '因果/概念', '精神/灵魂'];
   const ATTACK_FORMS = ['无', '聚能/穿透', '范围洗地'];

@@ -180,6 +180,8 @@
 
     for (const nf of nullifiers) {
       const nullifyTags = (nf.effect && nf.effect.nullifyTags) || [];
+      // 含「物理」标签的攻击/护盾，不能被非物理抹消完全归零（只看物理部分）
+      if (targetTags.includes('物理') && !nullifyTags.includes('物理')) continue;
       if (!hasTagOverlap(targetTags, nullifyTags)) continue;
       const nfTierNum = RULES.getTierNum(nf.powerTier || holder.tier);
       if (nfTierNum >= targetTierNum) {
@@ -666,14 +668,14 @@
         return false;
       }
 
-      // 不可侵判定（无突破标签、非领域必中、无能力抹消，且 ATK <= DEF + 0.25 -> 强制 0 伤害）
+      // 不可侵判定（无突破标签、非领域必中、无能力抹消，且 ATK <= DEF + 0.16 -> 强制 0 伤害）
       const invincibleTrait = getPassiveTraits(defender, 'invincible')[0];
       if (invincibleTrait) {
         const attackerNullifiesInv = canNullifyTrait(attacker, invincibleTrait);
         const bypassTags = (invincibleTrait.effect && invincibleTrait.effect.bypassTags) || ['时空', '因果/概念'];
         const hasBypass = hasTagOverlap(skillTags, bypassTags);
         const rawDeltaL = Number((atkStats.atk - defStats.def).toFixed(3));
-        if (!attackerNullifiesInv && !hasBypass && !isGuaranteed && atkStats.atk <= defStats.def + 0.25) {
+        if (!attackerNullifiesInv && !hasBypass && !isGuaranteed && atkStats.atk <= defStats.def + 0.16) {
           const preZeroDmg = Math.max(
             1,
             Math.round(
@@ -692,7 +694,7 @@
           pushLog(
             round,
             'invincible',
-            `${text} [ATK ${atkStats.atk} <= DEF ${defStats.def}+0.25, 非必中无穿透, 伤害归0]`
+            `${text} [ATK ${atkStats.atk} <= DEF ${defStats.def}+0.16, 非必中无穿透, 伤害归0]`
           );
           return false;
         }

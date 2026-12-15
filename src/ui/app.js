@@ -6,7 +6,7 @@
   const ENGINE = NS.ENGINE;
   const STORAGE = NS.STORAGE;
   const VERSION_STORAGE_KEY = 'powerscale_app_version';
-  const DEFAULT_VERSION = 'V1.8';
+  const DEFAULT_VERSION = 'V1.8.1';
 
   const state = {
     cards: [],
